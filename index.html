@@ -143,10 +143,10 @@ svg.px{shape-rendering:crispEdges}
 .pview{position:relative}
 .actions{display:flex;align-items:center;gap:6px;margin:14px 0 8px}
 .actions .spacer{flex:1}
-.bigplay{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7c4dff 60%,var(--accent2));color:#0b0920;
-  display:grid;place-items:center;transition:transform .1s;box-shadow:0 0 18px rgba(0,229,255,.45),0 0 26px rgba(255,79,216,.35)}
-.bigplay:hover{transform:scale(1.06)}
-.bigplay svg{width:22px;height:22px}
+.bigplay{width:56px;height:56px;border-radius:50%;background:none;color:var(--accent);filter:drop-shadow(0 0 7px rgba(0,229,255,.75));
+  display:grid;place-items:center;transition:transform .1s}
+.bigplay:hover{transform:scale(1.1)}
+.bigplay svg{width:34px;height:34px}
 .addrow{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;width:100%;text-align:left;color:var(--muted);font-weight:600}
 .addrow:hover{background:rgba(39,32,87,.6);color:var(--accent)}
 .addrow .sq{width:48px;height:48px;border-radius:4px;background:var(--card2);border:1px dashed var(--accent);display:grid;place-items:center}
@@ -175,6 +175,7 @@ svg.px{shape-rendering:crispEdges}
 .ytwrap.standby:not(.xfin){left:0!important;top:0!important;width:160px!important;height:90px!important;opacity:0!important;pointer-events:none!important;z-index:1!important;clip-path:none!important}
 body:not(.has-song) .ytwrap{width:1px!important;height:1px!important;opacity:0;pointer-events:none}
 .ytwrap.xfin{z-index:43;pointer-events:none}
+.ytwrap.tucked{opacity:0!important;pointer-events:none!important}
 #ytCover2{position:fixed;z-index:43;overflow:hidden;border-radius:6px;background:#000 center/cover no-repeat;pointer-events:none;display:none}
 #ytCover{position:fixed;z-index:43;overflow:hidden;border-radius:6px;background:#000 center/cover no-repeat;cursor:pointer;display:none}
 #ytCover .hint2{position:absolute;inset:auto 0 0 0;padding:28px 12px 10px;font-size:.85rem;font-family:var(--px);
@@ -412,7 +413,8 @@ body.hc .ibtn.liked,body.hc #mini .ibtn.liked{color:#fff}
 body.hc #mini .ibtn.on,body.hc #nowView .ibtn.on{background:#fff;color:#000}
 body.hc .song.on b{color:#fff;text-decoration:underline;text-underline-offset:3px;font-weight:800}
 body.hc .song small,body.hc .prow small,body.hc .tile small{color:#e6e6e6}
-body.hc .pill,body.hc .pill.green,body.hc .tab.on,body.hc .segbtn.on,body.hc .bigplay,body.hc #toast{background:#fff;color:#000;border:2px solid #fff}
+body.hc .bigplay{background:none;color:#fff}
+body.hc .pill,body.hc .pill.green,body.hc .tab.on,body.hc .segbtn.on,body.hc #toast{background:#fff;color:#000;border:2px solid #fff}
 body.hc .pill.ghost{background:#000;color:#fff;border:2px solid #fff}
 body.hc .ctrls .playbtn{color:#fff}
 body.hc .ytbadge,body.hc .ytbadge.dev,body.hc .runBadge{background:#000;color:#fff;border:1px solid #fff}
@@ -2157,7 +2159,11 @@ function placeVideo(){
   }
   placed.big = !!r;
   if(!r){ const t = $("#miniThumb").getBoundingClientRect(); r = { x:t.left, y:t.top, w:t.width, h:t.height, clip:0 }; }
-  cv.style.display = videoOn ? "none" : "block";
+  // en la barra de abajo se ve solo la miniatura: el reproductor queda invisible detrás
+  // (en tan poco espacio YouTube pinta su logo rojo, y al hacer scroll en el móvil se "salía" de la miniatura)
+  activeEl.classList.toggle("tucked", !placed.big);
+  standbyEl.classList.remove("tucked");
+  cv.style.display = videoOn || !placed.big ? "none" : "block";
   if(!videoOn){
     setBox(cv, r.x, r.y, r.w, r.h, r.clip);
     const bg = `url("${s.thumb}")`;
@@ -2177,10 +2183,10 @@ function placeVideo(){
   const fp = xf && xf.started ? Math.min(1, (performance.now() - xf.t0) / (xf.dur * 1000)) : -1;
   const cv2 = $("#ytCover2"), nx = fp >= 0 ? ctx.songs[xf.n] : null;
   [activeEl, standbyEl].forEach(el => {
-    if(fp >= 0 && videoOn && el === standbyEl){ el.classList.add("xfin"); setBox(el, r.x, r.y, r.w, r.h, r.clip); el.style.opacity = fp.toFixed(3); }
+    if(fp >= 0 && videoOn && placed.big && el === standbyEl){ el.classList.add("xfin"); setBox(el, r.x, r.y, r.w, r.h, r.clip); el.style.opacity = fp.toFixed(3); }
     else if(el.classList.contains("xfin") || el.style.opacity){ el.classList.remove("xfin"); el.style.opacity = ""; }
   });
-  if(nx && !videoOn){
+  if(nx && !videoOn && placed.big){
     cv2.style.display = "block"; setBox(cv2, r.x, r.y, r.w, r.h, r.clip); cv2.style.opacity = fp.toFixed(3);
     const bg = `url("${nx.thumb}")`; if(cv2.dataset.bg !== bg){ cv2.style.backgroundImage = bg; cv2.dataset.bg = bg; }
   } else if(cv2.style.display !== "none") cv2.style.display = "none";
